@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- paper-head:start -->
+<title>Optimality Diagnostics | AAAI 2027</title>
+  <meta property="og:title" content="Optimality Diagnostics for Corrected Diffusion and Flow Models">
+      <!-- paper-head:end -->
+  <meta name="theme-color" content="#fafbfc">
+  <meta name="description" content="How efficiently does a corrected sampler reach its own endpoint distribution? Trajectory diagnostics for diffusion and flow models, with tests on Gaussians, SiT, SD3, and EDM2.">
+  <link rel="canonical" href="https://wonderland.plus/projects/optimality-diagnostics/">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://wonderland.plus/projects/optimality-diagnostics/">
+  <meta property="og:image" content="https://wonderland.plus/assets/optimality-diagnostics-endpoints.png">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../styles.css">
+  <script src="../../script.js" defer></script>
+</head>
+<body class="project-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="project-nav">
+    <a class="back-home" href="../../"><span aria-hidden="true">←</span> Jialin Li</a>
+    <nav aria-label="Project sections">
+      <a href="#overview">Overview</a><a href="#method">Method</a><a href="#calibration">Calibration</a><a href="#experiments">Experiments</a><a href="#citation">Citation</a>
+    </nav>
+  </header>
+  <main id="main" class="project-main">
+    <header class="paper-header">
+      <!-- paper-header:start -->
+<p class="eyebrow">AAAI 2027 / Research project</p><h1>Optimality Diagnostics</h1><p class="paper-title">Optimality Diagnostics for Corrected Diffusion and Flow Models</p><p class="authors"><strong>Jialin Li</strong>, Zhuo Zhang, Guipeng Lan, Yue Cao, Shuai Xiao, Jiachen Yang</p><p class="affiliation">School of Electrical and Information Engineering, Tianjin University, Tianjin, China</p>
+      <!-- paper-header:end -->
+      <p class="paper-lead">Could a sampler reach the same distribution at a lower cost?</p>
+      <div class="resource-links">
+        <a class="resource-link primary" href="paper.pdf">Read paper (PDF)</a>
+        <a class="resource-link" href="#citation">Cite this work</a>
+      </div>
+    </header>
+
+    <figure class="paper-figure teaser">
+      <a href="../../assets/optimality-diagnostics-endpoints.png" data-zoom aria-label="Enlarge Figure 1, paths with a common endpoint distribution">
+        <img src="../../assets/optimality-diagnostics-endpoints.png" width="1800" height="441" fetchpriority="high" alt="Three drift schedules share a Gaussian endpoint density. Their mean paths bend in different directions, and their excess cost increases quadratically with the schedule parameter.">
+      </a>
+      <figcaption><span>Figure 1. One destination, three paths.</span> All three controls end with mean 1 and variance 1. The middle panel shows when they move. A constant drift (λ = 0) takes the minimum-cost path. Varying the drift adds exactly λ²/6 in excess cost while leaving the final distribution identical.</figcaption>
+    </figure>
+
+    <section id="overview" class="paper-section">
+      <div class="paper-section-heading"><p class="eyebrow">01 / Overview</p><h2>What can a final sample tell us?</h2></div>
+      <div class="reading-copy">
+        <p>In image inpainting, a sampler can enforce the observed pixels at every step or concentrate its corrections near the end. Checking the observed region tells us how well each sampler satisfies the constraint. It leaves open how much extra work the sampler did along the way.</p>
+        <p>We call this extra work the <strong>own endpoint defect</strong>. Take the initial and final distributions produced by a particular correction. Compare its transport cost with the least cost achievable between those same distributions, under the same reference dynamics. The difference is the defect. Each correction supplies its own endpoints, even when its final distribution is unknown in closed form.</p>
+      </div>
+    </section>
+
+    <section id="method" class="paper-section">
+      <div class="paper-section-heading"><p class="eyebrow">02 / Method</p><h2>How do we score a recorded trajectory?</h2></div>
+      <ol class="method-steps">
+        <li><h3>Record candidate corrections under matched conditions</h3><p>Run each schedule on paired pilot inputs. Keep its transitions or velocities and measure its final constraint error. A fixed tolerance determines which candidates qualify for selection.</p></li>
+        <li><h3>With noise, test what the endpoints explain</h3><p>Compare the likelihood of a path under the correction and the reference sampler. For an optimal bridge, their ratio factors into a function of the start and a function of the end, conditional on the input. A Hellinger residual measures the error in fitting this factorization. When the two path laws are equivalent, we can sum the transition log ratios and fit an additive endpoint model on separate trajectories.</p></li>
+        <li><h3>Without noise, compare action with a dual bound</h3><p>Recorded velocities give the control action, the integrated squared correction to the base velocity with a factor of one half. A fitted scalar potential gives a lower bound on the minimum action when it satisfies the Hamilton–Jacobi–Bellman inequality. The gap measures how much action the potential leaves unexplained. We check the inequality on held-out points.</p></li>
+      </ol>
+      <figure class="paper-figure">
+        <a href="../../assets/optimality-diagnostics-selection.png" data-zoom aria-label="Enlarge Figure 2, policy selection">
+          <img src="../../assets/optimality-diagnostics-selection.png" width="2000" height="647" loading="lazy" alt="Candidate policies share pilot inputs. Endpoint error filters out infeasible candidates, and the path score selects a policy to apply to unseen conditions.">
+        </a>
+        <figcaption><span>Figure 2. From pilot paths to a frozen policy.</span> Among candidates that meet the tolerance, the selector uses the path diagnostic to choose a schedule. The schedule is fixed before quality is evaluated on unseen inputs.</figcaption>
+      </figure>
+      <details class="technical-detail">
+        <summary>When does the score certify optimality or an ordering?</summary>
+        <div class="reading-copy"><p>Under the paper’s assumptions, the population Hellinger residual vanishes exactly at the own endpoint bridge when the reference law dominates the corrected law. The log-ratio version additionally requires equivalence. A local residual measures departures near the optimum. For a global ranking, the paper derives bounds on the true defects and compares candidates whose intervals separate.</p>
+        <p>At zero noise, a globally feasible potential yields an upper bound on the action defect, with equality at dual attainment. The experiments enforce feasibility on a finite collocation set. The convergence theorem connects the noise-scaled entropy defect to the action defect under variational convergence and recovery assumptions.</p></div>
+      </details>
+    </section>
+
+    <section id="calibration" class="paper-section">
+      <div class="paper-section-heading"><p class="eyebrow">03 / Calibration</p><h2>Can the diagnostic recover a known cost?</h2></div>
+      <div class="reading-copy"><p>The Gaussian example in Figure 1 has an exact answer, so we can check the estimator as dimension grows from 1 to 1,024. Increasing the number of training trajectories per endpoint parameter from 24 to 48 to 96 reduced the mean absolute relative error from 4.75% to 2.25% to <strong>1.08%</strong>. At the true optimum, every estimated defect was below 1.14 × 10<sup>−9</sup>.</p></div>
+      <figure class="paper-figure">
+        <a href="../../assets/optimality-diagnostics-calibration.png" data-zoom aria-label="Enlarge Figure 3, Gaussian calibration">
+          <img src="../../assets/optimality-diagnostics-calibration.png" width="1800" height="448" loading="lazy" alt="Estimate-to-truth ratios remain close to one across five dimensions, relative error falls with more training paths, and estimates at the optimum stay close to zero.">
+        </a>
+        <figcaption><span>Figure 3. Calibration against the exact Gaussian defect.</span> Each configuration uses 65,536 fresh evaluation paths per replicate. Error bars show standard errors over 20 replicates.</figcaption>
+      </figure>
+      <details class="technical-detail">
+        <summary>What happens as noise approaches zero?</summary>
+        <div>
+          <p class="reading-copy">On one frozen SiT-XL/2 backbone, we hold initial latents, conditions and integration settings fixed. For each schedule shown, the stochastic score approaches its independently fitted zero-noise action score. The fitted log–log slopes range from 1.87 to 1.94 for noise intensities up to ¼.</p>
+          <figure class="paper-figure">
+            <a href="../../assets/optimality-diagnostics-sit.png" data-zoom aria-label="Enlarge Figure 4, SiT noise sweep">
+              <img src="../../assets/optimality-diagnostics-sit.png" width="1200" height="1268" loading="lazy" alt="For early, uniform and full corrections, path scores approach their zero-noise values as noise decreases.">
+            </a>
+            <figcaption><span>Figure 4. The SiT noise sweep.</span> Diamonds mark the deterministic estimates. The dashed line in the bottom panel shows quadratic scaling for comparison.</figcaption>
+          </figure>
+        </div>
+      </details>
+    </section>
+
+    <section id="experiments" class="paper-section">
+      <div class="paper-section-heading"><p class="eyebrow">04 / Experiments</p><h2>Which corrections work on unseen inputs?</h2></div>
+      <div class="reading-copy"><p>On ImageNet at 256 pixels, we select a feasible correction for each task and noise level on a frozen SiT model. Relative to relaxed correction, the chosen policy lowers FID from <strong>60.6 to 34.7</strong> for inpainting and from <strong>60.0 to 47.0</strong> for 4× super-resolution. Full correction achieves the smallest constraint error in both tasks.</p></div>
+      <div class="table-scroll" role="region" aria-label="SiT ImageNet quality comparison" tabindex="0">
+        <table>
+          <caption>ImageNet results from Table 2 of the paper, averaged over noise intensities 0 and 1. FID uses 10,000 outputs. Lower values are better for both metrics.</caption>
+          <thead><tr><th scope="col">Policy</th><th scope="col">Inpainting FID</th><th scope="col">Inpainting error</th><th scope="col">4× SR FID</th><th scope="col">4× SR error</th></tr></thead>
+          <tbody>
+            <tr class="highlight-row"><th scope="row">Diagnostic selection</th><td>34.7</td><td>0.042</td><td>47.0</td><td>0.038</td></tr>
+            <tr><th scope="row">Fixed full</th><td>39.4</td><td>0.006</td><td>52.1</td><td>0.001</td></tr>
+            <tr><th scope="row">Action only</th><td>42.8</td><td>0.061</td><td>50.9</td><td>0.044</td></tr>
+            <tr><th scope="row">Relaxed correction</th><td>60.6</td><td>0.073</td><td>60.0</td><td>0.041</td></tr>
+            <tr><th scope="row">DPS</th><td>60.0</td><td>0.189</td><td>58.9</td><td>0.172</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="scope-grid">
+        <div><h3>SD3 Medium at 1,024 pixels</h3><p>We tested the frozen schedules on 64 unseen COCO conditions with two seeds. All three selected schedules met the relative constraint-error tolerance of 0.3. Compared with full projection, LPIPS fell by 0.0083 for center-mask inpainting, 0.0233 for irregular masks and 0.0178 for 4× super-resolution.</p></div>
+        <div><h3>Timing guidance on EDM2</h3><p>On ImageNet at 512 pixels, early, uniform and late guidance at the same strength of 0.4 scored 26.0, 2,293.7 and 30,982.1 on the path diagnostic. The terminal metrics showed no statistically significant differences after Holm correction. Guidance timing was visible in the paths even where the final metrics could not resolve it.</p></div>
+      </div>
+      <figure class="paper-figure">
+        <a href="../../assets/optimality-diagnostics-sd3.png" data-zoom aria-label="Enlarge Figure 5, SD3 selection">
+          <img src="../../assets/optimality-diagnostics-sd3.png" width="1800" height="690" loading="lazy" alt="SD3 action decompositions, held-out dual feasibility checks, and perceptual gains plotted against relative constraint error for two inpainting tasks and super-resolution.">
+        </a>
+        <figcaption><span>Figure 5. Reading the SD3 trade-off.</span> Stars mark the diagnostic selections. In the right panel, a point above zero has lower LPIPS than full projection, and a point farther left has smaller constraint error.</figcaption>
+      </figure>
+      <p class="experiment-takeaway"><strong>Scope.</strong> None of the 70 tested SiT corrections passed its optimality test. The experiments identify better choices among the feasible schedules tested. The uncorrected process illustrates why the feasibility check matters. Its defect is zero, yet it fails the task constraint.</p>
+    </section>
+
+    <section id="citation" class="paper-section citation-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">05 / Reference</p><h2>Cite this work</h2></div>
+        <button type="button" class="copy-button" id="copy-citation" hidden>Copy BibTeX</button>
+      </div>
+      <p class="citation-note">Accepted to AAAI 2027 · <a href="paper.pdf">Camera-ready manuscript</a></p>
+      <!-- citation:start -->
+<pre><code id="bibtex">@inproceedings{li2027optimality,
+  title={Optimality Diagnostics for Corrected Diffusion and Flow Models},
+  author={Li, Jialin and Zhang, Zhuo and Lan, Guipeng and Cao, Yue and Xiao, Shuai and Yang, Jiachen},
+  booktitle={AAAI Conference on Artificial Intelligence},
+  year={2027},
+  note={Accepted, camera-ready version}
+}</code></pre>
+      <!-- citation:end -->
+      <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
+    </section>
+    <footer class="site-footer">
+      <a href="../../#publications"><span aria-hidden="true">←</span> All publications</a>
+      <p>Jialin Li · <span data-year>2026</span></p>
+      <a href="mailto:lijialin_3737@tju.edu.cn">Contact <span aria-hidden="true">↗</span></a>
+    </footer>
+  </main>
+  <dialog class="figure-dialog" aria-labelledby="figure-dialog-title">
+    <div class="dialog-toolbar">
+      <h2 id="figure-dialog-title">Research figure</h2>
+      <a id="figure-original" href="../../assets/optimality-diagnostics-endpoints.png" target="_blank" rel="noopener">Open original ↗</a>
+      <button type="button" class="copy-button" id="close-figure">Close</button>
+    </div>
+    <img id="expanded-figure" alt="">
+  </dialog>
+</body>
+</html>

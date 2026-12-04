@@ -1,5 +1,17 @@
 [
   {
+    "id": "optimality-diagnostics", "shortTitle": "Optimality Diagnostics",
+    "title": "Optimality Diagnostics for Corrected Diffusion and Flow Models",
+    "authors": ["Jialin Li", "Zhuo Zhang", "Guipeng Lan", "Yue Cao", "Shuai Xiao", "Jiachen Yang"],
+    "year": 2027, "venue": "AAAI", "role": "First author", "topic": "Generative model evaluation",
+    "summary": "Can a sampler reach the same endpoint distribution at lower cost? Diagnostics computed from recorded trajectories assess corrections to diffusion and flow models. On ImageNet inpainting, using the diagnostic to select a correction reduced FID by 42.7% relative to relaxed correction.",
+    "image": "assets/optimality-diagnostics-endpoints.png", "imageAlt": "Stochastic paths with the same endpoint distribution incur different transport costs as the drift changes.",
+    "project": "projects/optimality-diagnostics/",
+    "links": [{"label":"Paper","url":"projects/optimality-diagnostics/paper.pdf"}],
+    "affiliation": "School of Electrical and Information Engineering, Tianjin University, Tianjin, China",
+    "citation": "@inproceedings{li2027optimality,\n  title={Optimality Diagnostics for Corrected Diffusion and Flow Models},\n  author={Li, Jialin and Zhang, Zhuo and Lan, Guipeng and Cao, Yue and Xiao, Shuai and Yang, Jiachen},\n  booktitle={AAAI Conference on Artificial Intelligence},\n  year={2027},\n  note={Accepted, camera-ready version}\n}"
+  },
+  {
     "id": "ot-bridge-editor", "shortTitle": "OT-Bridge Editor",
     "title": "Geometrically Constrained Stenosis Editing in Coronary Angiography via Entropic Optimal Transport",
     "authors": ["Jialin Li", "Zhuo Zhang", "Yue Cao", "Guipeng Lan", "Jiabao Wen", "Shuai Xiao", "Jiachen Yang"],

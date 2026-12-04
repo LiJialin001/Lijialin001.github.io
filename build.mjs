@@ -33,11 +33,6 @@ const entries = publications.map((paper) => {
 }).join("\n");
 write("index.html", replaceBlock(read("index.html"), "publications", entries));
 
-const paper = publications.find((entry) => entry.id === "ot-bridge-editor");
-let project = read("projects/ot-bridge-editor/index.html");
-project = replaceBlock(project, "paper-head", `<title>${h(paper.shortTitle)} | ${h(paper.venue)} ${paper.year}</title>\n  <meta property="og:title" content="${h(paper.title)}">`);
-project = replaceBlock(project, "paper-header", `<p class="eyebrow">${h(paper.venue)} ${paper.year} / Research project</p><h1>${h(paper.shortTitle)}</h1><p class="paper-title">${h(paper.title)}</p><p class="authors">${authors(paper)}</p><p class="affiliation">${h(paper.affiliation)}</p>`);
-
 function formatMetric(values) {
   return `${values[0].toFixed(3)} <span class="std">± ${values[1].toFixed(3)}</span>`;
 }
@@ -48,12 +43,21 @@ const panels = Object.entries(results.datasets).map(([key, dataset]) => {
   }).join("\n");
   return `<div class="result-panel" data-dataset="${h(key)}"><h3>${h(dataset.label)}</h3><p class="result-description">${h(dataset.description)}</p><div class="table-scroll" tabindex="0" role="region" aria-label="${h(dataset.label)} detection results"><table><caption>${h(dataset.label)} · Downstream stenosis detection · Higher is better</caption><thead><tr><th scope="col">Detector</th><th scope="col">Training data</th><th scope="col">mAP@0.5 ↑</th><th scope="col">F1 ↑</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }).join("\n");
-project = replaceBlock(project, "results", panels);
-project = replaceBlock(project, "citation", `<pre><code id="bibtex">${h(paper.citation)}</code></pre>`);
-write("projects/ot-bridge-editor/index.html", project);
+for (const paper of publications.filter((entry) => entry.project)) {
+  const projectPath = `${paper.project}index.html`;
+  let project = read(projectPath);
+  project = replaceBlock(project, "paper-head", `<title>${h(paper.shortTitle)} | ${h(paper.venue)} ${paper.year}</title>\n  <meta property="og:title" content="${h(paper.title)}">`);
+  project = replaceBlock(project, "paper-header", `<p class="eyebrow">${h(paper.venue)} ${paper.year} / Research project</p><h1>${h(paper.shortTitle)}</h1><p class="paper-title">${h(paper.title)}</p><p class="authors">${authors(paper)}</p><p class="affiliation">${h(paper.affiliation)}</p>`);
+  project = replaceBlock(project, "citation", `<pre><code id="bibtex">${h(paper.citation)}</code></pre>`);
+  if (paper.id === "ot-bridge-editor") {
+    project = replaceBlock(project, "results", panels);
+  }
+  write(projectPath, project);
+}
+
 const csv = ["dataset,detector,training,map50_mean,map50_std,f1_mean,f1_std"];
 for (const dataset of Object.values(results.datasets)) {
   for (const row of dataset.rows) csv.push([dataset.label, row.detector, row.training, ...row.map, ...row.f1].join(","));
 }
 write("projects/ot-bridge-editor/results.csv", csv.join("\n") + "\n");
-console.log(`Built ${publications.length} publication entries and OT-Bridge Editor with ${csv.length - 1} experimental rows.`);
+console.log(`Built ${publications.length} publication entries and project pages with ${csv.length - 1} OT-Bridge experimental rows.`);
